@@ -2,6 +2,8 @@
 
 An AI-assisted take-home prototype for inspecting and recovering incoming webhooks. Codex authored the current implementation and drafts. Candidate review and personal notes are pending. No public deployment yet.
 
+Start with [audit](docs/audit.md), [personal implementation workshop](docs/ownership.md) and [release gates](docs/release.md).
+
 ## Run on Windows
 
 Node 22.20 and npm were used. From this folder run:
@@ -30,11 +32,7 @@ API clients send a JSON object with a string type to POST /api/events with Conte
 
 ## Deployment checklist • requires separate approval
 
-1. Authenticate Wrangler and verify the intended account. Confirm free limits. Create a D1 database named relay and replace the all-zero database_id in wrangler.json. Create queues relay-orders and relay-ledger.
-2. Apply migrations to that database with wrangler d1 migrations apply relay --remote. Deploy the private simulator first with wrangler deploy -c sim.json. Confirm that it has no public route.
-3. Run npm run build for a dry run. Deploy the main Worker with wrangler deploy. The API fails closed until wrangler secret put RELAY_KEY supplies a long random reviewer key. Share it privately. Never deploy the development key.
-4. Leave ORDERS_URL and LEDGER_URL unset in the hosted demo. Optional operator-provided trusted HTTPS endpoints replace simulation for those destinations and ignore UI mode changes. Never point a shared playground at real services. External responses store status text only. No external receiver test was performed.
-5. Verify deployment in a private browser, test replay, inspect queue bindings, check minute sweeps after propagation and verify quotas. Keep the app available at least 14 days after actual submission. Check daily, retain the previous compatible deployment for rollback and leave stored events intact.
+Follow [the release procedure](docs/release.md) after personal implementation, review and approval. No remote resource has been created.
 
 ## Limits
 

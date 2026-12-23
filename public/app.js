@@ -103,7 +103,10 @@ function render() {
   const failed = open.filter((j) => j.state === "failed").length;
   const alert = failed
     ? failed +
-      " deliveries need attention. Automatic attempts stopped. Review recovery below."
+      (failed === 1
+        ? " delivery needs attention. "
+        : " deliveries need attention. ") +
+      "Automatic attempts stopped. Review recovery below."
     : "";
   if (el("attention").textContent !== alert)
     el("attention").textContent = alert;
@@ -124,7 +127,7 @@ function render() {
         " exhausted</h2>Oldest event " +
         time(list[0].created) +
         " · Receiver " +
-        t.mode +
+        { ok: "healthy", fail: "failing", slow: "slow" }[t.mode] +
         '</div><button data-review="' +
         t.name +
         '">Review recovery →</button></article>'
@@ -280,7 +283,8 @@ function review(jobs) {
   show(
     "<h2>Recover " +
       list.length +
-      " deliveries?</h2><p>Only unresolved deliveries to " +
+      (list.length === 1 ? " delivery?" : " deliveries?") +
+      "</h2><p>Only unresolved deliveries to " +
       list[0].target +
       ' will be queued. A timed-out receiver may already have processed the event. Check idempotency before replay.</p><button class="primary" id="confirm">Queue recovery</button><pre>' +
       list.map((j) => j.event + " · " + j.state).join("\n") +
@@ -291,7 +295,10 @@ function review(jobs) {
     try {
       const result = await api("replay", { ids: list.map((j) => j.id) });
       modal.close();
-      say(result.queued + " deliveries queued");
+      say(
+        result.queued +
+          (result.queued === 1 ? " delivery queued" : " deliveries queued"),
+      );
       await refresh();
     } catch (err) {
       say(err.message);

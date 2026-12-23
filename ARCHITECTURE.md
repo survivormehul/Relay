@@ -22,3 +22,6 @@ Each target has a separate queue, one job per batch and a concurrency cap of fou
 ## At 100× traffic
 
 Measure queue age, D1 writes and scan cost first. The free daily budgets and polling scans will likely bind before raw payload storage. Replace full polling with cursors and cached aggregates, move bodies to object storage, partition hot workspaces and add backpressure, jitter and Retry-After handling. Dedicated queues per destination should evolve into fair, bounded partitions. No production capacity claim is based on local measurements.
+## Dashboard reads
+
+Migration 0002 adds a revision counter updated by event inserts, job state updates and mode changes. Visible tabs poll every five seconds and on return to the page. Unchanged revisions require a single row check. A changed revision loads the limited dashboard snapshot. This trades extra database writes for lower idle read volume. Failed jobs appear in a persistent live alert and the page title.
