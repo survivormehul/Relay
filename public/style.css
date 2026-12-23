@@ -273,3 +273,11 @@ a:focus-visible {
     max-width: 100%;
   }
 }
+
+#attention:not(:empty) {
+  color: #85270e;
+  background: #ffede6;
+  border-left: 4px solid #b33b1c;
+  padding: 14px;
+  font-weight: 600;
+}

@@ -31,6 +31,10 @@ async function api(path, data) {
   if (!res.ok) {
     if (res.status === 401) {
       key = "";
+      state = undefined;
+      revision++;
+      modal.close();
+      el("details").replaceChildren();
       delete sessionStorage.relay;
       el("space").hidden = true;
       el("login").hidden = false;
@@ -96,6 +100,16 @@ function render() {
           .join("") +
         "</div>"
       : "";
+  const failed = open.filter((j) => j.state === "failed").length;
+  const alert = failed
+    ? failed +
+      " deliveries need attention. Automatic attempts stopped. Review recovery below."
+    : "";
+  if (el("attention").textContent !== alert)
+    el("attention").textContent = alert;
+  document.title = failed
+    ? "(" + failed + ") Relay | Needs attention"
+    : "Relay | Delivery operations";
   const incidents = targets
     .map((t) => {
       const list = open.filter((j) => j.target === t.name);
@@ -117,11 +131,12 @@ function render() {
       );
     })
     .join("");
-  if (
-    el("incidents").innerHTML !== incidents &&
-    !el("incidents").contains(document.activeElement)
-  )
-    el("incidents").innerHTML = incidents;
+  const focus = document.activeElement?.dataset.review;
+  el("incidents").innerHTML = incidents;
+  if (focus)
+    document
+      .querySelector("[data-review=" + focus + "]")
+      ?.focus({ preventScroll: true });
   historyRows();
 }
 function historyRows() {
@@ -156,14 +171,18 @@ function historyRows() {
         "</span></button>",
     )
     .join("");
-  if (!el("rows").contains(document.activeElement))
-    el("rows").innerHTML =
-      rows ||
-      "<p>" +
-        (state.jobs.length
-          ? "No matching deliveries."
-          : "No deliveries yet. Open the playground to send your first event.") +
-        "</p>";
+  const focusedJob = document.activeElement?.dataset.job;
+  el("rows").innerHTML =
+    rows ||
+    "<p>" +
+      (state.jobs.length
+        ? "No matching deliveries."
+        : "No deliveries yet. Open the playground to send your first event.") +
+      "</p>";
+  if (focusedJob)
+    document
+      .querySelector('[data-job="' + focusedJob + '"]')
+      ?.focus({ preventScroll: true });
   el("more").hidden = limit >= list.length;
   el("limit").textContent =
     "Showing " +
@@ -176,7 +195,10 @@ async function refresh() {
   if (!key) return;
   const rev = ++revision;
   try {
-    const next = await api("state");
+    const next = await api(
+      "state" + (state ? "?version=" + state.version : ""),
+    );
+    if (next.unchanged) return;
     if (rev !== revision) return;
     sessionStorage.relay = key;
     el("login").hidden = true;
@@ -330,3 +352,6 @@ refresh();
 setInterval(() => {
   if (!document.hidden) refresh();
 }, 5000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
+});

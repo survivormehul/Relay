@@ -8,6 +8,7 @@ export function setup(path = ":memory:", key = "local") {
   const db = new DatabaseSync(path);
   if (!db.prepare("SELECT name FROM sqlite_master WHERE name='jobs'").get())
     db.exec(readFileSync("migrations/0001.sql", "utf8"));
+  db.exec(readFileSync("migrations/0002.sql", "utf8"));
   const DB = {
     prepare(s) {
       const stmt = db.prepare(s);

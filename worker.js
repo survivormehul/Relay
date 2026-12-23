@@ -7,7 +7,7 @@ const bad = (error, status = 400) => json({ error }, { status });
 const wake = (e, j, delaySeconds = 0) =>
   e[j.target].send({ id: j.id }, { delaySeconds });
 const notify = (e, ctx, jobs) =>
-  ctx.waitUntil(Promise.allSettled(jobs.map((j) => wake(e, j))));
+  ctx.waitUntil(Promise.allSettled(jobs.map(async (j) => wake(e, j))));
 export async function processJob(e, id) {
   const now = Date.now(),
     lease = crypto.randomUUID();
@@ -119,8 +119,15 @@ async function api(req, e, ctx) {
   )
     return bad("Enter your demo key", 401);
   if (req.method === "GET") {
-    if (path === "/api/state")
+    if (path === "/api/state") {
+      const { n } = await sql(
+        e,
+        "SELECT n FROM version_stamp WHERE id=1",
+      ).first();
+      if (new URL(req.url).searchParams.get("version") === String(n))
+        return json({ unchanged: true });
       return json({
+        version: n,
         targets: await all(e, "SELECT * FROM targets ORDER BY name DESC"),
         jobs: await all(
           e,
@@ -131,6 +138,7 @@ async function api(req, e, ctx) {
           "SELECT j.*,created FROM jobs j JOIN events ev ON ev.id=j.event WHERE state IN ('failed','retry') ORDER BY created LIMIT 1000",
         ),
       });
+    }
     if (/^\/api\/events\/[a-f0-9-]{36}$/.test(path)) {
       const id = path.split("/").pop();
       return json({
@@ -167,7 +175,12 @@ async function api(req, e, ctx) {
   }
   const bytes = buf.subarray(0, length);
   if (bytes.byteLength > 16384) return bad("16 KiB limit", 413);
-  const body = new TextDecoder().decode(bytes);
+  let body;
+  try {
+    body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return bad("Invalid UTF-8");
+  }
   let data;
   try {
     data = JSON.parse(body);
@@ -244,7 +257,9 @@ async function api(req, e, ctx) {
 export default {
   async fetch(req, e, ctx) {
     try {
-      return await api(req, e, ctx);
+      const response = await api(req, e, ctx);
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
     } catch {
       return bad("Storage unavailable. Check history before resending.", 503);
     }

@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS version_stamp (id INTEGER PRIMARY KEY, n INTEGER NOT NULL);
+INSERT OR IGNORE INTO version_stamp VALUES (1,0);
+CREATE TRIGGER IF NOT EXISTS new_event AFTER INSERT ON events BEGIN UPDATE version_stamp SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS changed_job AFTER UPDATE OF state ON jobs BEGIN UPDATE version_stamp SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER IF NOT EXISTS mode_change AFTER UPDATE OF mode ON targets BEGIN UPDATE version_stamp SET n=n+1 WHERE id=1; END;
+CREATE INDEX IF NOT EXISTS sweep_target ON jobs(target,state,due);
