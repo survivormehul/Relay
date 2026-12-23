@@ -1,0 +1,50 @@
+{
+  "name": "relay-takehome",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "relay",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "orders",
+        "queue": "relay-orders"
+      },
+      {
+        "binding": "ledger",
+        "queue": "relay-ledger"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "relay-orders",
+        "max_batch_size": 1,
+        "max_concurrency": 4
+      },
+      {
+        "queue": "relay-ledger",
+        "max_batch_size": 1,
+        "max_concurrency": 4
+      }
+    ]
+  },
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "services": [
+    {
+      "binding": "SIM",
+      "service": "relay-simulator"
+    }
+  ]
+}
