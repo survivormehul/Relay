@@ -37,7 +37,11 @@ export async function processJob(e, id) {
     reply = "Transport failure",
     timer;
   try {
-    const request = new Request("https://receiver/" + mode, {
+    const endpoint = e[job.target.toUpperCase() + "_URL"];
+    if (endpoint && new URL(endpoint).protocol !== "https:")
+      throw Error("HTTPS required");
+    const request = new Request(endpoint || "https://receiver/" + mode, {
+      redirect: "manual",
       method: "POST",
       body,
       headers: {
@@ -47,13 +51,16 @@ export async function processJob(e, id) {
       },
     });
     const res = await Promise.race([
-      e.SIM.fetch(request),
+      endpoint ? fetch(request) : e.SIM.fetch(request),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(Error("timeout")), 2000);
       }),
     ]);
     code = res.status;
-    reply = (await res.text()).slice(0, 500);
+    if (endpoint) {
+      reply = res.statusText || "External receiver";
+      await res.body?.cancel();
+    } else reply = (await res.text()).slice(0, 500);
   } catch (err) {
     if (err.message === "timeout")
       reply = "Timeout after 2 seconds. Outcome unknown.";
@@ -89,15 +96,20 @@ export async function processJob(e, id) {
   if (state === "retry") await wake(e, job, delay);
 }
 export async function sweep(e) {
-  for (const target of targets) {
-    const jobs = await all(
-      e,
-      "SELECT id FROM jobs WHERE target=? AND state IN ('pending','retry','sending') AND due<=? ORDER BY due LIMIT 50",
-      target,
-      Date.now(),
-    );
-    if (jobs.length) await e[target].sendBatch(jobs.map((body) => ({ body })));
-  }
+  const results = await Promise.allSettled(
+    targets.map(async (target) => {
+      const jobs = await all(
+        e,
+        "SELECT id FROM jobs WHERE target=? AND state IN ('pending','retry','sending') AND due<=? ORDER BY due LIMIT 50",
+        target,
+        Date.now(),
+      );
+      if (jobs.length)
+        await e[target].sendBatch(jobs.map((body) => ({ body })));
+    }),
+  );
+  if (results.some((r) => r.status === "rejected"))
+    throw Error("Some queues unavailable");
 }
 async function api(req, e, ctx) {
   const path = new URL(req.url).pathname;
@@ -112,7 +124,7 @@ async function api(req, e, ctx) {
         targets: await all(e, "SELECT * FROM targets ORDER BY name DESC"),
         jobs: await all(
           e,
-          "SELECT j.*,created,json_extract(body,'$.type') AS type FROM jobs j JOIN events ev ON ev.id=j.event ORDER BY created DESC,j.target LIMIT 1000",
+          "SELECT j.*,created,json_extract(body,'$.type') AS type FROM jobs j JOIN events ev ON ev.id=j.event ORDER BY created DESC,ev.id,j.target LIMIT 1000",
         ),
         open: await all(
           e,
@@ -139,7 +151,21 @@ async function api(req, e, ctx) {
     return bad("POST JSON required");
   if (+req.headers.get("content-length") > 16384)
     return bad("16 KiB limit", 413);
-  const bytes = await req.arrayBuffer();
+  if (!req.body) return bad("Missing payload");
+  const reader = req.body.getReader();
+  const buf = new Uint8Array(16384);
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (length + value.length > buf.length) {
+      await reader.cancel();
+      return bad("16 KiB limit", 413);
+    }
+    buf.set(value, length);
+    length += value.length;
+  }
+  const bytes = buf.subarray(0, length);
   if (bytes.byteLength > 16384) return bad("16 KiB limit", 413);
   const body = new TextDecoder().decode(bytes);
   let data;
