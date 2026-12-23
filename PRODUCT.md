@@ -16,6 +16,6 @@ No billing, organization administration, routing editor or decorative analytics.
 
 ## Craft and next iteration
 
-Warm neutral surfaces, compact time and ID labels and restrained color keep failures prominent. Rows become cards on narrow screens. The first AI design used a generic health summary. The implementation added a concrete replay preview and a warning for ambiguous outcomes. the candidate should record his own design revisions after review.
+Warm neutral surfaces, compact time and ID labels and restrained color keep failures prominent. Rows become cards on narrow screens. The implementation includes a concrete replay preview and a warning for ambiguous outcomes. the candidate should record his own design revisions after review.
 
 Next, test whether an engineer can identify the affected destination and recover it unaided. Measure time to recovery, unresolved count and redundant sends to healthy apps. Add signed source adapters and external alerts before production use.
