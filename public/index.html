@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Relay · Delivery operations</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <strong
+      ><svg
+        width="28"
+        height="28"
+        viewBox="0 0 28 28"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3"
+      >
+        <path d="M3 8h17l-5-5M25 20H8l5 5M3 14h22" />
+      </svg>
+      Relay</strong
+    >
+    <nav>
+      <a href="#overview">Overview</a><a href="#events">Events</a
+      ><a href="#destinations">Destinations</a
+      ><a href="#playground">Playground</a>
+    </nav>
+    <button id="lock">Lock</button>
+  </header>
+  <main>
+    <form id="login">
+      <small>RELAY / DEMO</small>
+      <h1>Delivery console</h1>
+      <label
+        >Demo key<input
+          required
+          type="password"
+          autocomplete="off"
+          id="key" /></label
+      ><button class="primary">Open workspace</button>
+    </form>
+    <section id="space" hidden>
+      <small>DEMO WORKSPACE &nbsp; / &nbsp; NORTHLINE STORE</small>
+      <h1 id="title"></h1>
+      <div id="lab" hidden>
+        <p>
+          Send fictional events to both receivers. Set Orders to fail, send a
+          batch, then restore it and recover the affected deliveries.
+        </p>
+        <div id="modes"></div>
+        <form id="send">
+          <label
+            >Sample payload<select id="type">
+              <option>stripe.payment_succeeded</option>
+              <option>shopify.order_updated</option>
+              <option>github.push</option>
+            </select></label
+          ><label
+            >Events<select id="amount">
+              <option>1</option>
+              <option>10</option>
+              <option>100</option>
+            </select></label
+          ><button class="primary">Send sample</button>
+        </form>
+      </div>
+      <div id="summary"></div>
+      <div id="incidents"></div>
+      <div class="line">
+        <h2>Delivery history</h2>
+        <a href="#playground">Open playground ↗</a>
+      </div>
+      <div class="line">
+        <input
+          id="query"
+          type="search"
+          aria-label="Search events"
+          placeholder="Search event type or ID"
+        /><select id="filter" aria-label="Delivery status">
+          <option value="">All statuses</option>
+          <option>pending</option>
+          <option>sending</option>
+          <option>retry</option>
+          <option>failed</option>
+          <option>delivered</option></select
+        ><select id="destination" aria-label="Destination">
+          <option value="">Both apps</option>
+          <option>orders</option>
+          <option>ledger</option>
+        </select>
+      </div>
+      <div id="rows"></div>
+      <p id="limit"></p>
+      <button id="more">Show more</button>
+    </section>
+    <p id="notice" role="status"></p>
+  </main>
+  <dialog>
+    <form method="dialog"><button>Close</button></form>
+    <div id="details"></div>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</html>
