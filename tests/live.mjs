@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
-const url = "http://127.0.0.1:8792/api/";
+const base = new URL(process.env.RELAY_TEST_BASE || "http://127.0.0.1:8792/");
+if (
+  base.protocol !== "http:" ||
+  base.hostname !== "127.0.0.1" ||
+  base.username ||
+  base.password ||
+  base.pathname !== "/" ||
+  base.search ||
+  base.hash
+)
+  throw Error("RELAY_TEST_BASE must be an IPv4 loopback HTTP origin");
+const url = new URL("api/", base).href;
 async function call(path, data) {
   const r = await fetch(url + path, {
     method: data ? "POST" : "GET",
+    redirect: "error",
     headers: {
       Authorization: "Bearer local",
       "Content-Type": "application/json",
@@ -51,11 +63,23 @@ try {
   );
   console.log("Split verified", list.length);
   await mode("ok");
-  console.log(await call("replay", { ids: list.map((j) => j.id) }));
+  const replay = await call("replay", { ids: list.map((j) => j.id) });
+  assert.ok(replay.queued > 0 && replay.queued <= 100);
+  console.log("Recovery queued", replay.queued);
   await until(
     (jobs) => mine(jobs).filter((j) => j.state === "delivered").length === 200,
   );
-  console.log("All 200 delivered");
+  const histories = await Promise.all(
+    [...ids].map((id) => call("events/" + id)),
+  );
+  for (const { attempts } of histories) {
+    const ledger = attempts.filter((a) => a.target === "ledger");
+    assert.equal(ledger.length, 1);
+    assert.equal(ledger[0].code, 200);
+  }
+  console.log(
+    "All 200 delivered; each healthy Ledger received exactly one attempt",
+  );
   await mode("slow");
   const { id } = await call("events", { type: "timeout.test" });
   await until((jobs) =>
