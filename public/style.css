@@ -281,3 +281,16 @@ a:focus-visible {
   padding: 14px;
   font-weight: 600;
 }
+
+.review-warning {
+  border-left: 3px solid #c37525;
+  padding-left: 12px;
+}
+#recovery-status:not(:empty) {
+  color: #85270e;
+  font-weight: 600;
+}
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #14867b;
+}

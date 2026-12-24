@@ -135,7 +135,10 @@ function render() {
     })
     .join("");
   const focus = document.activeElement?.dataset.review;
-  el("incidents").innerHTML = incidents;
+  el("incidents").innerHTML =
+    (open.length === 1000
+      ? '<p class="review-warning">Showing the oldest 1,000 unresolved deliveries across destinations; more may exist.</p>'
+      : "") + incidents;
   if (focus)
     document
       .querySelector("[data-review=" + focus + "]")
@@ -280,32 +283,60 @@ function show(html) {
 }
 function review(jobs) {
   const list = jobs.slice(0, 400);
+  const remainder = jobs.length - list.length;
   show(
-    "<h2>Recover " +
+    '<h2 id="dialog-title">Recover ' +
       list.length +
       (list.length === 1 ? " delivery?" : " deliveries?") +
       "</h2><p>Only unresolved deliveries to " +
       list[0].target +
-      ' will be queued. A timed-out receiver may already have processed the event. Check idempotency before replay.</p><button class="primary" id="confirm">Queue recovery</button><pre>' +
+      " will be queued. Relay rechecks their status when you confirm, so the queued count may be lower if automatic retries finish first.</p>" +
+      (remainder
+        ? '<p class="review-warning">This action includes the oldest 400 shown below. ' +
+          remainder +
+          " more " +
+          (remainder === 1 ? "delivery" : "deliveries") +
+          " in the loaded list are outside this preview; review again after this batch.</p>"
+        : "") +
+      '<p class="review-warning">A timed-out receiver may already have processed an event. Check idempotency before replay.</p>' +
+      '<button class="primary" id="confirm">Queue recovery</button><p id="recovery-status" role="status" aria-live="polite"></p><pre>' +
       list.map((j) => j.event + " · " + j.state).join("\n") +
       "</pre>",
   );
+  const status = el("recovery-status");
+  const isCurrentReview = () => modal.open && status.isConnected;
   el("confirm").onclick = async (e) => {
     e.target.disabled = true;
+    e.target.textContent = "Queueing recovery…";
+    status.textContent = "Checking the selected deliveries…";
     try {
       const result = await api("replay", { ids: list.map((j) => j.id) });
-      modal.close();
+      if (isCurrentReview()) modal.close();
+      const skipped = list.length - result.queued;
       say(
         result.queued +
-          (result.queued === 1 ? " delivery queued" : " deliveries queued"),
+          (result.queued === 1 ? " delivery queued." : " deliveries queued.") +
+          (skipped
+            ? " " + skipped + " no longer eligible; check history."
+            : ""),
       );
       await refresh();
     } catch (err) {
-      say(err.message);
-      modal.close();
+      if (isCurrentReview()) {
+        e.target.textContent = "Outcome unconfirmed";
+        status.textContent =
+          "Could not confirm recovery. Check delivery history before trying again. " +
+          err.message;
+      } else {
+        say(
+          "Could not confirm recovery. Check delivery history before trying again. " +
+            err.message,
+        );
+      }
     }
   };
 }
+
 document.onclick = async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -322,7 +353,7 @@ document.onclick = async (e) => {
     show(
       "<small>" +
         time(event.created) +
-        "</small><h2>" +
+        '</small><h2 id="dialog-title">' +
         esc(j.type) +
         "</h2><code>" +
         j.event +
