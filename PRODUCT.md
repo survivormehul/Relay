@@ -1,4 +1,4 @@
-# Relay product draft
+# Relay product decisions
 
 Riya needs to know which paid orders her app may have missed and restore them without disturbing working services. A 20-minute outage creates uncertainty across systems. A success response from an app is evidence of delivery only. Fulfillment and unique customer counts require business identifiers outside the current scope.
 
@@ -16,6 +16,6 @@ No billing, organization administration, routing editor or decorative analytics.
 
 ## Craft and next iteration
 
-Warm neutral surfaces, compact time and ID labels and restrained color keep failures prominent. Rows become cards on narrow screens. The recovery preview shows up to 400 IDs, describes the effect of automatic retries and makes an uncertain result visible. The returned count distinguishes queued deliveries from work that finished during review. the candidate should record his own design revisions after review.
+Warm neutral surfaces, compact time and ID labels and restrained color keep failures prominent. Rows become cards on narrow screens. The recovery preview shows up to 400 IDs, describes the effect of automatic retries and makes an uncertain result visible. The returned count distinguishes queued deliveries from work that finished during review. A delayed response leaves any newly opened dialog intact, and an uncertain result stays visible so an operator can check history before retrying.
 
 Next, test whether an engineer can identify the affected destination and recover it unaided. Measure time to recovery, unresolved count and redundant sends to healthy apps. Add signed source adapters and external alerts before production use.

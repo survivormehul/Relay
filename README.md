@@ -1,30 +1,41 @@
 # Relay
 
-An AI-assisted take-home prototype for inspecting and recovering incoming webhooks. Codex authored the current implementation and drafts. Candidate review and personal notes are pending. No public deployment yet.
+Relay is a webhook delivery console for seeing what happened during a receiver outage and recovering outstanding deliveries by destination.
 
-Start with [audit](docs/audit.md), [personal implementation workshop](docs/ownership.md) and [release gates](docs/release.md).
+[Open the hosted demo](https://relay-review-988fcf.pages.dev/) · [Product decisions](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [Verification](docs/test-results.md) · [AI collaboration](ai/PROMPTS.md)
 
-## Run on Windows
+The public Cloudflare Pages demo uses a shared synthetic workspace. Its backend runs on private Workers backed by D1 and two queues. Reviewer access uses a key provided separately. Use fictional data only.
 
-Node 22.20 and npm were used. From this folder run:
+## Try the recovery flow
+
+1. Open **Playground**. Set **Orders** to **Fail** and leave **Ledger** healthy.
+2. Send one or ten sample payments. Inspect an event after its first attempts complete. Orders should show a 503 while Ledger succeeds.
+3. Open the Orders recovery group, restore Orders to healthy and review the outstanding jobs. Confirm replay while jobs are still eligible, or inspect the automatic retry if it completes first.
+4. Verify that Orders succeeds and the same event still has one successful Ledger attempt. Use **Slow** to try a timeout.
+
+The hosted test accepted 100 synthetic events in 652 ms and reconciled all 200 delivery jobs. The browser check passed at 390 px. See the [recorded results and limitations](docs/test-results.md).
+
+## Local setup
+
+Node.js 22.20 and npm were used. From the project root on Windows:
 
 ```powershell
 npm.cmd ci
 npm.cmd run local
 ```
 
-Open http://127.0.0.1:8788 and enter **local**. The Node adapter uses a private SQLite file, in-process queues and a 15-second repair timer. Set RELAY_KEY to override the local key. Never expose this development server publicly.
+Open http://127.0.0.1:8788 and enter the local key `local`. The adapter uses a local SQLite file, in-process queues and a 15-second repair timer. Set the `RELAY_KEY` environment variable to override the local key. Keep the development server on loopback.
 
-For the closer Cloudflare emulator use a separate terminal and a local-only .dev.vars file containing RELAY_KEY="local". The project already has an ignored local copy on the original machine.
+To use the Cloudflare emulator, create an ignored `.dev.vars` file containing `RELAY_KEY="local"` and run:
 
 ```powershell
 npm.cmd run db
 npm.cmd run dev -- --port 8792
 ```
 
-Open http://127.0.0.1:8792 with the same key. The emulated DB and Node DB are separate. Cron is manually triggered in Wrangler dev. See [verification](docs/test-results.md).
+Open http://127.0.0.1:8792. The emulator uses a separate database. Trigger cron manually when running Wrangler dev.
 
-## Reproduce the local checks
+## Verify locally
 
 ```powershell
 npm.cmd test
@@ -32,18 +43,8 @@ node tests/verify-local.mjs
 node tests/recovery-ux.mjs
 ```
 
-The verification runner starts the Worker and simulator on loopback and uses fresh temporary D1 state. It checks 100-event ingestion, failure isolation, replay and timeout recovery. It runs without the project credentials and starts its own server. The recovery browser test uses installed Chrome at mobile and desktop widths. [Recorded results](docs/test-results.md)
+The verification runner boots a fresh loopback Worker and simulator. The recovery browser test requires Chrome. For API use, POST a JSON object with a string `type` to `/api/events`, using an Authorization bearer header with the applicable workspace key. A successful intake returns HTTP 202 and an ID that can be inspected at `GET /api/events/{id}`.
 
-## Try the recovery flow
+## Boundaries
 
-Open Playground, set Orders to Fail and Ledger to Healthy. Send 10 events. Open a row and inspect the two responses. Restore Orders to Healthy and review recovery before the automatic retries finish. Confirm the affected IDs. Verify the healthy destination still has a single successful attempt. Use Slow for an ambiguous timeout.
-
-API clients send a JSON object with a string type to POST /api/events with Content-Type application/json and Authorization Bearer followed by the demo key. HTTP 202 returns the generated ID. Inspect GET /api/events/{id} with the same authorization.
-
-## Deployment checklist
-
-Follow [the release procedure](docs/release.md) after personal implementation, review and approval. No remote resource has been created.
-
-## Limits
-
-One shared reviewer workspace and bearer key. No built-in rate limiting, signed provider support, accounts, external alerts or customer reconciliation. Use synthetic data only. Add edge throttling before broad access. No guaranteed ordering or source deduplication. Polling every five seconds while visible, recent 1,000 jobs and oldest 1,000 outstanding failures. Preview recovers up to 400 IDs per action. No historical incident boundaries, time filter or arbitrary multi-selection. Fixed delays ignore Retry-After. Free quotas and CPU must be verified live. See [design](PRODUCT.md), [architecture](ARCHITECTURE.md), [research](docs/research.md) and [AI notes](ai/PROMPTS.md).
+Relay uses at-least-once delivery. Receivers can use the stable event ID to guard against duplicate processing. The demo has two fixed destination slots and a shared key. It omits provider signature adapters, external alerts and customer reconciliation. History displays up to 1,000 recent jobs and 1,000 outstanding jobs. Replay previews cover up to 400 deliveries per action. Fixed retry delays ignore Retry-After. The [architecture notes](ARCHITECTURE.md) explain failure handling and scaling tradeoffs.

@@ -9,7 +9,7 @@ With Wrangler dev on port 8792, run these sequentially against isolated local st
 - node tests/recovery.mjs — mobile batch, incident preview, healthy mode restoration and outstanding list clearance passed. Automatic retry can race the confirmation. The API test separately checks the replay count.
 - npm run build — Wrangler dry run detected both queues, D1, the service binding and static assets. No upload.
 
-No hosted performance, real phone, screen reader, long-run uptime, external application or production crash test has been completed. Do not report these results as production evidence.
+These runs took place locally. Separate hosted evidence is recorded below.
 ## Audit rerun at 3628cfa
 
 A fresh local clone installed packages offline from the lockfile with npm ci --offline --no-audit --no-fund. All five Node tests passed. The HTTP acknowledgement burst took 531 ms in that clone. Both migrations applied to a fresh local D1 database. Main and private simulator dry runs passed. npm audit was not performed.
@@ -30,4 +30,20 @@ tests/long-payload.mjs passed in Chrome at 360px with 15,500 characters in a fie
 - `node tests/verify-local.mjs` used fresh D1 state and a local simulator. The review run acknowledged 100 events in 1,028 ms, found 200 independent jobs, queued 100 recoveries and verified all 200 deliveries with one successful Ledger attempt per event. An Orders timeout at 2,010 ms recovered on retry. An earlier isolated run accepted 100 in 989 ms.
 - `node tests/recovery-ux.mjs` passed actual login, failure and recovery at 390px and 1320px. Browser fixtures covered the 405-row preview, stale eligibility, uncertain errors, keyboard dismissal and a delayed response after a replacement dialog opened. These fixtures validate UI behavior. The backend tests separately verify actual bulk recovery.
 - Fresh build-only copies of both Workers passed Wrangler deploy --dry-run. The main bundle resolved both queues, D1, the simulator and current static assets.
-- Candidate implementation, physical-device tests, hosted cron and external HTTPS delivery remain pending.
+- This section records local prototype runs.
+
+## Hosted prototype verification
+
+The [Cloudflare Pages demo](https://relay-review-988fcf.pages.dev/) serves a synthetic reviewer workspace. The checks below were recorded on December 24, 2026, on the hosted prototype.
+
+| Check | Hosted result |
+| --- | --- |
+| Access | Public HTML loaded, anonymous state requests returned 401, and reviewer sign-in succeeded. |
+| Burst | 100 unique events received 202 in 652 ms and all 200 delivery jobs were observed. |
+| Isolation and replay | Orders returned 503 while Ledger succeeded once per event. Replay queued 99 outstanding Orders jobs. All 200 deliveries finished and the healthy Ledger jobs were never resent. |
+| Automatic retry | Slow Orders timed out and recovered automatically after the mode was restored. Ledger succeeded once. |
+| Scheduled sweep | The live sweep delivered both jobs in 70.9 seconds after a synthetic event and its jobs were seeded directly in D1 without initial notifications. This checks recovery from persisted jobs. |
+| Controlled HTTPS | A separate synthetic receiver returned 204 to Orders and Ledger returned 200. The simulator-only configuration was restored, a fresh event reached both receivers, and the temporary probe was removed. |
+| Mobile browser | A clean 390 px Chrome context passed reviewer sign-in, dashboard, Playground and the horizontal overflow check. Physical-device testing remains open. |
+
+The hosted results describe the prototype. A changed ingestion path requires a fresh run.

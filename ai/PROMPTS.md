@@ -1,27 +1,27 @@
-# AI collaboration notes
+# AI collaboration
 
-Codex authored the initial implementation, local test harness and documentation drafts. The main agent planned and reviewed the work. GPT-6.1 Terra on Extra High was assigned supporting UI and verification tasks. See Git history for the actual changes. The full initial model inventory still needs confirmation from the session exports.
+Codex authored the prototype, verification harnesses and documentation drafts. GPT-6.1 Terra on Extra High handled the supporting UI and test implementation tasks identified in the development history. The initial model inventory is incomplete. The table distinguishes candidate direction, automated findings and external review.
 
-## Verified prompt excerpts and assistant decisions
+## Planning prompt
 
-The user asked for a structured plan before implementation.
+The candidate asked for a plan and research before implementation. The project-related portion of the original prompt follows.
 
 > decide whatever needs to be built ,handle all the documentation and research and analysis and give me a structured plan first of all .If you have any doubt ask me
 
-Codex proposed two independent queues, a durable D1 outbox and destination-based recovery. The first sweep ran the queues sequentially. Codex caught that a rejected first send could prevent the second sweep from running and added a regression test. This is an assistant discovery. the candidate should supply his own example of an AI mistake he caught.
+The plan prioritized durable intake, independent delivery and a recovery workflow organized by destination. It also cut the proposed infrastructure and UI stack down to focused components.
 
-The user later directed the work toward scored features and outstanding submission items. That direction led to a rubric pass, review of the recovery flow and a consolidated release checklist.
+## Decisions and evidence
 
-## Complete in your own words
+| What happened | Result | Attribution |
+| --- | --- | --- |
+| The candidate asked for a plan first, then directed work to prioritize the take-home rubric. | The review focused on recovery clarity. The preview now explains stale eligibility, a 400-job limit and uncertain responses. The browser test covers a delayed response after dismissal. | Candidate direction and AI implementation. See [UI regression test](../tests/recovery-ux.mjs). |
+| A sequential sweep could skip the second destination when the first queue failed. | The sweep was changed to run the destinations independently, with a regression test. | Codex identified and corrected this during the audit. See [failure tests](../tests/failure.test.js). |
+| The candidate asked whether GitHub commits existed without account access. | The check confirmed an initial local history. The subsequently approved public export preserved the real sequence, messages and attribution, with privacy redactions to selected documents. | Candidate question, assistant verification and user-approved publication. |
+| The candidate shared independent feedback about stale deployment claims, internal handoff text and thin AI evidence. | The README and verified results now identify the live demo. Personal planning materials were moved out of the current reviewer-facing tree. | External reviewer identified the issues, candidate relayed them, and Codex made the documentation corrections. |
 
-- Paste your original prompt that most shaped the product or architecture and explain its effect in two or three sentences.
-- Paste an AI mistake you actually caught, how you noticed it and how you corrected it.
-- Paste a prompt that failed and its real rewrite.
-- Describe a decision where you disagreed with the AI, with the supporting prompt.
-- List the tools, models, rules and skills you actually used and why. Record your actual work separately from AI-authored changes.
-- State whether you chose Paxel. If you use it, add one actual disagreement with the report. It has not been run during the work recorded here.
+## Scope of this record
 
-## Session export
+The tracked [planning excerpt](sessions/planning.md) is partial. Full sanitized project sessions have yet to be reviewed for release. Paxel has not been run. This record describes observed directions and corrections. Candidate-authored core implementation and personal AI reflections are still outstanding.
 
 ## Publication redaction
 
