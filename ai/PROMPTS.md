@@ -1,17 +1,27 @@
-# AI collaboration • incomplete review draft
+# AI collaboration notes
 
-Codex prepared the research, code, tests and drafts in this work session. The precise model label was not independently verified. Tools included the Windows computer-use skill to open the assignment, web research, Node, Wrangler, Prettier and Playwright. No subagents were spawned by this implementation thread.
+Codex authored the initial implementation, local test harness and documentation drafts. The main agent planned and reviewed the work. GPT-6.1 Terra on Extra High was assigned supporting UI and verification tasks. See Git history for the actual changes. The full initial model inventory still needs confirmation from the session exports.
 
-Actual planning prompt excerpt:
+## Verified prompt excerpts and assistant decisions
 
-> decide whatever needs to be built, handle all the documentation and research and analysis and give me a structured plan first of all. If you have any doubt ask me.
+The user asked for a structured plan before implementation.
 
-The AI proposed destination-based recovery and a D1 outbox. It simplified the planned UI stack and combined failures by target. The implementation initially ran the two sweeps sequentially. Codex identified the isolation issue and added a test that simulates the first queue being unavailable.
+> decide whatever needs to be built ,handle all the documentation and research and analysis and give me a structured plan first of all .If you have any doubt ask me
 
-## Requires genuine candidate input
+Codex proposed two independent queues, a durable D1 outbox and destination-based recovery. The first sweep ran the queues sequentially. Codex caught that a rejected first send could prevent the second sweep from running and added a regression test. This is an assistant discovery. the candidate should supply his own example of an AI mistake he caught.
 
+The user later directed the work toward scored features and outstanding submission items. That direction led to a rubric pass, review of the recovery flow and a consolidated release checklist.
 
-Paxel has not been run. If declining, document your choice here. If participating after reviewing privacy terms, include the project-only report and your own disagreement with it. No report or candidate preference has been invented.
+## Complete in your own words
+
+- Paste your original prompt that most shaped the product or architecture and explain its effect in two or three sentences.
+- Paste an AI mistake you actually caught, how you noticed it and how you corrected it.
+- Paste a prompt that failed and its real rewrite.
+- Describe a decision where you disagreed with the AI, with the supporting prompt.
+- List the tools, models, rules and skills you actually used and why. Record your actual work separately from AI-authored changes.
+- State whether you chose Paxel. If you use it, add one actual disagreement with the report. It has not been run during the work recorded here.
+
+## Session export
 
 ## Publication redaction
 

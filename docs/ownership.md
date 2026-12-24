@@ -1,25 +1,24 @@
-# the candidate's implementation workshop
+# the candidate's durable ingest implementation
 
-This is an AI-authored prototype. No personal work is implied by these tasks. The brief encourages AI and requires individual ownership of the core. A checklist cannot establish that. Decide whether to keep the design, then personally implement substantive behavior, inspect the changes and explain your choices. If unsure what assistance the employer permits, clarify before submitting.
+The existing Relay history records an AI-authored prototype. Keep those commits and their attribution. The brief encourages heavy AI use and asks you to build the core yourself. If you are uncertain about submitting work built on this scaffold, clarify with the organizer.
 
-## Follow one event in 10 minutes
+## Follow one event
 
-1. Start the local app from README. Choose a fictional payment and fail Orders. Send one. Copy its full event ID from the inspector.
-2. Find the POST branch in worker.js. Identify the three inserts and the await before 202. Predict what remains if the process stops after commit but before notify. Read sweep and explain its maximum batch.
-3. Trace processJob. Identify the atomic claim, lease expiry and fenced result. A receiver can commit before our response is saved. Use tests/receiver.test.js to show why a replay can duplicate a business operation. Explain which ID to deduplicate and why an upstream resend is different.
-4. Restore Orders. Inspect each target's attempts. Find the UPDATE in /api/replay and point to the predicate protecting delivered or in-flight jobs. Explain why the preview alone is insufficient.
-5. Run npm test. Read the failure injection in tests/failure.test.js and explain why both queues must be swept even when the first rejects.
+Run `npm.cmd run local`, open http://127.0.0.1:8788 and enter the local demo key `local`. In Playground, make Orders fail and leave Ledger healthy. Send one fictional payment and copy its ID from the inspector. Trace the POST handler in [worker.js](../worker.js), the event and jobs in [0001.sql](../migrations/0001.sql), then `processJob` and `sweep`. Predict what would happen if Relay stopped after saving the two jobs but before sending either queue notification.
 
-## Personal task A • reliable source retries (60–90 min)
+## Independently implement the intake path
 
-Implement an optional Idempotency-Key for POST /api/events. Decide how to scope keys for this single demo workspace, what counts as an equal payload, and how long a key lives. Protect uniqueness in the database. Coordinate the key, event and both jobs so a losing concurrent request cannot create work. Existing requests without keys must keep their current behavior.
+Own the implementation of `POST /api/events` that validates a JSON event, records it, and creates a delivery for each destination. Use the prototype and [architecture notes](../ARCHITECTURE.md) as references. Choose and defend your transaction boundary, returned ID, failure response, and how recovery finds due jobs. Preserve the playground's API contract and demonstrate the same behavior through the normal endpoint. Review how an upstream resend differs from a duplicate downstream attempt.
 
-Write tests before implementation. Two simultaneous matching submissions must produce one ID and two jobs. A conflicting body must receive 409 without new work. A failed transaction must leave the key reusable. Simulate loss of the original 202 and reissue it. Document the policy and distinguish source deduplication from delivery deduplication. Include the new migration in the local adapter as well as Wrangler.
+| Case | Acceptance |
+| --- | --- |
+| Valid event | HTTP 202 comes after durable storage. Exactly one event and two destination jobs share the same event ID. |
+| Invalid or unauthenticated input | A clear 4xx response and no persisted event or jobs. |
+| Failed job write | An injected failure returns a non-success response and leaves neither a partial event nor an orphan job. |
+| Lost queue notification | After acceptance, suppress both initial notifications. Reopen or inspect persisted state, run the recovery sweep and observe both deliveries. |
+| Concurrent requests | Submit 100 sample events within 10 seconds. Reconcile every returned ID to an event and its two independent jobs. |
+| Destination failure | Orders fails while Ledger succeeds. After Orders recovers, reprocess only its outstanding work and verify Ledger's history. |
 
-## Personal task B • receiver-aware scheduling (40–60 min)
+Capture actual outputs. Commit your implementation and tests in meaningful increments under your verified identity. Check `git config --local user.name` and `git config --local user.email` first. The current repository default is AI attribution. Set per-command identity if needed using `git -c user.name="YOUR NAME" -c user.email="YOUR VERIFIED EMAIL" commit`. Preserve the prior authors and timestamps.
 
-Own the 429 policy in processJob. Decide how numeric and date Retry-After values interact with the current backoff, clock skew, jitter, malformed values and provider limits. Keep the due timestamp and queue delay consistent. Test time deterministically. Confirm Ledger remains independent. Surface next attempt time in the operator view and update the diagram.
-
-## Evidence
-
-These are proposed changes, currently unimplemented. Keep your own actual diffs, test output, prompt history and decision notes. Commit each milestone as yourself only after doing it. Repository-local author is Codex (AI assistance). Check git config --local user.name and user.email. Use your verified identity for personal commits with git -c user.name="YOUR NAME" -c user.email="YOUR VERIFIED EMAIL" commit ... . Preserve previous authors. Do not rewrite the AI history. Review every public artifact before sharing.
+I will review your diff and run those tests against your commit. In the walkthrough, be ready to explain a dead queue, a failure after the receiving app processed the request, and how you would change the retry policy live. Source deduplication and Retry-After support are optional follow-ups if time allows.
