@@ -24,13 +24,23 @@ npm.cmd run dev -- --port 8792
 
 Open http://127.0.0.1:8792 with the same key. The emulated DB and Node DB are separate. Cron is manually triggered in Wrangler dev. See [verification](docs/test-results.md).
 
+## Reproduce the local checks
+
+```powershell
+npm.cmd test
+node tests/verify-local.mjs
+node tests/recovery-ux.mjs
+```
+
+The verification runner starts the Worker and simulator on loopback and uses fresh temporary D1 state. It checks 100-event ingestion, failure isolation, replay and timeout recovery. It runs without the project credentials and starts its own server. The recovery browser test uses installed Chrome at mobile and desktop widths. [Recorded results](docs/test-results.md)
+
 ## Try the recovery flow
 
 Open Playground, set Orders to Fail and Ledger to Healthy. Send 10 events. Open a row and inspect the two responses. Restore Orders to Healthy and review recovery before the automatic retries finish. Confirm the affected IDs. Verify the healthy destination still has a single successful attempt. Use Slow for an ambiguous timeout.
 
 API clients send a JSON object with a string type to POST /api/events with Content-Type application/json and Authorization Bearer followed by the demo key. HTTP 202 returns the generated ID. Inspect GET /api/events/{id} with the same authorization.
 
-## Deployment checklist • requires separate approval
+## Deployment checklist
 
 Follow [the release procedure](docs/release.md) after personal implementation, review and approval. No remote resource has been created.
 

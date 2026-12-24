@@ -1,32 +1,36 @@
-# Assignment audit • local prototype, 23 Dec 2026
+# Relay assignment audit
 
-Original brief (link redacted). Five days from receipt, actual receipt unconfirmed. Target 26 Dec 22:40 IST. Aim for 10–12 active hours. Record actual effort separately. No hosted acceptance claimed.
+The brief allows five days from receipt and suggests 10–12 hours of active effort. Confirm the actual date and report truthful hours. Our planning target is [personal target omitted]. Original brief (link redacted)
 
-| Brief item | Evidence and remaining gap |
-| --- | --- |
-| Accept through downstream outage | D1 event and two jobs in a single batch before 202. A test rolls back a failed insert. A separate file-backed test closes and reopens SQLite after missed notifications. Availability of Relay itself and source retries are outside this promise. |
-| Recover automatically | Local emulator times out Orders while Ledger succeeds, then delivers on retry. A minute sweep repairs missed queue messages. Production scheduling remains unverified. |
-| Notify of exhausted retries | In-page alert, tab count and persistent destination group. Requires an open console. No email or background notification. |
-| Inspect any event | Recent 1,000 delivery rows, ID/type search, status and receiver filters, payload and per-attempt results. API lookup by full ID for older events. Body preview for simulator. External HTTP status only. No original request headers or complete archive browsing. |
-| Single and bulk recovery | API checks unresolved state at confirmation. Single and 99 remaining in SQLite, 100 in emulator, 400 in a queue stub using six additional scheduler calls. No arbitrary UI multi-select. |
-| Fan-out isolation | Separate queues, independent job claims and independent sweeps. Two fixed destination slots. Shared D1 and platform limits remain common failure points. |
-| Test without a server | Playground offers three fictional event types and 1, 10 or 100 samples. Two receivers each support healthy, failure and slow modes. |
-| Original feature and research | Recovery preview grouped by destination. PRODUCT.md and docs/research.md explain selection, tradeoffs and competitors. Overlapping outages at one destination share a group. |
-| 100 events in 10 seconds | tests/live.mjs verified 100 acknowledgements in 1.168 s after migration, 200 jobs split by target, 100 recovery claims, then all delivered. No hosted result. |
-| Fail and restore, healthy alongside failing | Local service binding, real loopback HTTP over the test transport, file restart and stale lease tests. Optional external HTTPS still needs trusted verification. |
-| Laptop and phone without instructions | Chrome viewport automation and Escape navigation. A real first-use observation on a phone and an unaided human trial are outstanding. |
-| Design and craft 25% | Purposeful status colors, mobile cards, empty state, real counts and previews. Check long payloads, loading, keyboard and accessibility manually. No independent UX judgment claimed. |
-| Product 25%, systems 20%, code 10% | One-page drafts and test suite. Candidate must review, personalize and own implementation. See ownership.md. |
-| AI 20% | Only partial excerpts and AI notes exist. Complete project sessions from the first prompt, secrets and PII removed, plus actual personal prompt analysis required. No invented examples. Paxel is optional with documented reason. |
-| Submission | README, product and architecture drafts present. Local Git history, no remote. Live URL, private-window verification, 14-day availability, 5-minute maximum video, honest hours and reply to original invitation are pending. |
-| Rules and follow-up | AI-authored prototype using general infrastructure, synthetic data only. No repackaged gateway. Candidate retains ownership per brief. Individual work must be addressed honestly. Prepare for a 45-minute live walkthrough and change. |
+## Product requirements
 
-## Security, reliability and cost boundaries
+| Requirement | Local evidence | Remaining gap |
+| --- | --- | --- |
+| Keep accepting during receiver downtime | The prototype writes the event and both jobs together before 202. Tests inject a failed job write and reopen file-backed storage after dropped queue sends. | the candidate's durable ingest implementation and hosted fault injection. |
+| Recover automatically | The timeout run shows Ledger completing while Orders times out and later succeeds on retry. The sweep rediscovers due jobs. | Run hosted cron and an external receiver failure and recovery. |
+| Tell Riya when intervention is needed | Exhausted retries trigger an in-page alert, title count and recovery group. Verified after 187 seconds in the emulator. | The alert requires an open console. |
+| Inspect payload, destinations and attempts | Event inspector shows incoming JSON and attempts. Search recent jobs by ID/type or filter by status/destination. Use the full ID API for older events. Large payload rendering and 360px scrolling were tested. | No original request headers or full historical UI. External receivers show status with limited response detail. |
+| Recover one or hundreds | Single replay and 100 simulated failures passed. Backend test drains 400 jobs through repeated sweeps. The UI explains the 400-item preview limit and rechecks eligibility. | The largest UI preview case was simulated, and the UI handles one destination at a time. |
+| Send to multiple independent apps | Local 100-event test delivers 200 jobs and verifies exactly one successful Ledger attempt for each event. Separate queues, claims and sweeps isolate the destinations. | Two configured slots. Shared D1 and platform quotas remain common dependencies. |
+| Test without setup | Authenticated Playground can send 1, 10 or 100 fictional events and switch receivers among healthy, failing and slow. | Review the actual hosted login and first-use experience. |
+| Add one considered capability | Destination recovery groups give a count, an oldest affected event and a preview for recovery. PRODUCT.md and research compare existing products and explain the choice. | Groups can include several overlapping outages to the same destination. No user study completed. |
 
-Server receives only bounded JSON and checks authorization. No UI destination URL, no forwarded bearer, no automatic redirect following. Use only explicitly trusted operator endpoints. A lost 202 followed by a repeated source POST can create a new event. Late receiver completion can duplicate effects. No guaranteed ordering. Production needs independent source authentication, authorization separation, quotas, abuse controls, retention policy, durable alert channels and accounting for unknown outcomes. The shared key grants both intake and administration.
+## Rubric evidence
 
-At five-second polling a continuously visible tab makes 17,280 state requests per day. Six such tabs alone exceed the free 100,000 daily Worker requests. Version checks avoid repeatedly reading 1,000 unchanged rows but add D1 writes on state changes. With one message per job and three standard queue operations per successful delivery, 100 events to two healthy targets cost roughly 600 operations before retries and sweeps. A full five-attempt failure on one side plus one healthy attempt costs roughly 1,800 operations per 100 events. These are estimates, excluding duplicate wakeups, index amplification, platform-specific accounting and other traffic. The free tier is suitable only for a bounded demo pending actual measurements. See research.md for primary sources.
+| Scoring area | Evidence | To finish |
+| --- | --- | --- |
+| Product thinking · 25% | Focus on figuring out which app failed and recovering only its deliveries. The preview shows how many deliveries were queued and how many no longer qualified. Real attempt history shows whether the unaffected app needed action. | Personalize the product rationale and explain the chosen tradeoffs in the demo. |
+| Design and craft · 25% | Restrained status colors, bounded lists, useful empty states, mobile cards and keyboard focus. The preview explains competing automatic retries and distinguishes an uncertain response. Browser checks at 390px and 1320px, including Escape and dialog replacement. | Unaided laptop and actual phone test. No screen reader or external usability review completed. |
+| System design · 20% | Atomic intake in the prototype, expiring claim, fenced completion, isolated queues, independent sweep and replay eligibility checks. Failure and duplicate-delivery behavior exercised locally. | Personal core change, production quotas and hosted evidence. |
+| AI skills · 20% | Genuine prompt excerpts, exact assistant-authored commit history, an actual sweep correction, and partial private session capture. | Full sanitized exports from the first prompt, candidate reflections, and Paxel report or documented opt-out. |
+| Code quality · 10% | Five passing Node tests, repeatable fresh D1 Wrangler run and browser verification for the recovery path. | Review candidate diff, rerun checks and confirm clean deployment. |
 
-## Evidence boundaries
+## Scope and operational limits
 
-Automated tests run on the laptop. No credentials were exported or third-party workloads invoked. The separate local TLS test generated private one-day fixtures under ignored .private. Avast Web/Mail Shield substituted its untrusted issuer. Verification failed and remained enabled. The passing loopback test replaces the SIM binding with a real HTTP client against 127.0.0.1. It does not prove that production HTTPS succeeds.
+The shared reviewer key grants intake and administration. The demo uses fictional data, bounded JSON and fixed simulator destinations. Only use operator-approved external HTTPS endpoints. Relay never forwards its bearer or follows receiver redirects. It can deliver an event more than once after an ambiguous result, and there is no ordering or source deduplication guarantee.
+
+A visible tab polling every five seconds can make 17,280 requests per day. Six such tabs would exceed the free daily Worker limit on their own. Version checks reduce idle reads at the cost of state-change writes. At about three queue operations per successful job, a 100-event, two-destination run uses roughly 600 operations before retries or sweeps. This estimate excludes duplicate wakeups, indexes and other traffic. Measure actual usage before sending reviewer links. [Research and platform sources](research.md)
+
+## Submission
+
+README, product and architecture drafts, and real local commit history are present. Reviewer-accessible GitHub repo, live URL, 14-day availability, five-minute demo, actual hours, and the final reply remain pending. Keep the local and hosted results distinct. External HTTPS on the laptop remained unverified after the security software replaced a temporary test certificate, and certificate checks stayed enabled. [Local test evidence](test-results.md) · [Release checklist](release.md)

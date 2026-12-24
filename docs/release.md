@@ -33,7 +33,7 @@ Use a dedicated database and pair of queues. For fresh resources with the names 
 & $wr d1 create relay
 & $wr queues create relay-orders
 & $wr queues create relay-ledger
-Copy-Item wrangler.json wrangler.demo.json
+if (-not (Test-Path -LiteralPath wrangler.demo.json)) { Copy-Item wrangler.json wrangler.demo.json }
 # Insert the real D1 database_id into wrangler.demo.json.
 & $wr d1 migrations apply relay --remote -c wrangler.demo.json
 & $wr deploy --dry-run -c sim.json
@@ -58,3 +58,22 @@ Record date, commit, deployment version, timings and only fictional event identi
 ## Submission packet
 
 Use the [demo script](demo-script.md). Check the live URL, demo access, GitHub repo with complete history, video, README, PRODUCT.md, ARCHITECTURE.md, and sanitized `/ai` folder. Include the Paxel report only if used, or state the opt-out in `PROMPTS.md`. Reply to the original invitation with the links and truthful hours after approval.
+
+### Reply draft
+
+```text
+Hi,
+
+Here is my submission for Take-home: the missing events.
+
+Live demo: [verified URL]
+Demo access: [reviewer access instructions]
+GitHub: [repository with reviewer access]
+Walkthrough: [video link]
+Approximate time spent: [actual hours]
+
+The repository includes setup, product and architecture notes, and my AI workflow disclosure.
+
+Thanks,
+the candidate
+```

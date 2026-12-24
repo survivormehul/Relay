@@ -21,3 +21,13 @@ On Wrangler with both migrations, tests/live.mjs acknowledged 100 in 1,168 ms. T
 tests/endurance.mjs started at 2026-12-23T17:29:33.899Z. Orders failed five times. Polls observed total attempt counts 2, 3, 4, 5 and 6 at roughly 0, 6, 20, 65 and 187 seconds including the successful Ledger call. The 390px alert appeared. Concurrent replay calls returned one and zero queued respectively. Final history had seven attempts with one Ledger success and one Orders success. Original screenshot .private/exhausted.png predates a singular/plural copy fix.
 
 tests/long-payload.mjs passed in Chrome at 360px with 15,500 characters in a field, markup displayed as text, exact ID and destination filters, dialog width and an empty search. tests/ui.mjs and tests/recovery.mjs passed on the revised build. Real-device and hosted checks remain outstanding.
+
+
+## December 24 supporting-work review
+
+- Started the regular `local.js` entry on 127.0.0.1:8788 with a separate temporary project copy and database. Using Chrome at 390px, created a sample from Playground, opened recovery, restored Orders and cleared the incident. The stored history had Orders 503 and 200, and one Ledger 200. No browser errors. Screenshot in `.private/relay-recovery-review.png`.
+- `npm.cmd test` passed five tests. The SQLite adapter accepted 100 events in 411 ms.
+- `node tests/verify-local.mjs` used fresh D1 state and a local simulator. The review run acknowledged 100 events in 1,028 ms, found 200 independent jobs, queued 100 recoveries and verified all 200 deliveries with one successful Ledger attempt per event. An Orders timeout at 2,010 ms recovered on retry. An earlier isolated run accepted 100 in 989 ms.
+- `node tests/recovery-ux.mjs` passed actual login, failure and recovery at 390px and 1320px. Browser fixtures covered the 405-row preview, stale eligibility, uncertain errors, keyboard dismissal and a delayed response after a replacement dialog opened. These fixtures validate UI behavior. The backend tests separately verify actual bulk recovery.
+- Fresh build-only copies of both Workers passed Wrangler deploy --dry-run. The main bundle resolved both queues, D1, the simulator and current static assets.
+- Candidate implementation, physical-device tests, hosted cron and external HTTPS delivery remain pending.
