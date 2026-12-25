@@ -50,7 +50,7 @@ test("400 unresolved jobs replay in pages without touching previously delivered 
   for (let n = 0; n < 400; n++) {
     const id = crypto.randomUUID();
     ids.push(id);
-    db.prepare("INSERT INTO events VALUES(?,0,'{}')").run(id);
+    db.prepare("INSERT INTO events(id,created,body) VALUES(?,0,'{}')").run(id);
     db.prepare(
       "INSERT INTO jobs(id,event,target,state,due) VALUES(?,?,'orders','failed',0)",
     ).run(id, id);

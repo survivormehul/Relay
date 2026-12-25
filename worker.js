@@ -196,22 +196,60 @@ async function api(req, e, ctx) {
       data.type.length > 80
     )
       return bad("Supply a type of 1–80 characters");
+    if (data.provider !== undefined || data.provider_event_id !== undefined) {
+      if (
+        typeof data.provider !== "string" ||
+        !data.provider.trim() ||
+        data.provider.length > 80
+      )
+        return bad("Supply a provider of 1–80 characters");
+      if (
+        typeof data.provider_event_id !== "string" ||
+        !data.provider_event_id.trim() ||
+        data.provider_event_id.length > 200
+      )
+        return bad("Supply a provider_event_id of 1–200 characters");
+    }
+    const hasIdentity =
+      data.provider !== undefined && data.provider_event_id !== undefined;
     const id = crypto.randomUUID(),
       now = Date.now(),
       jobs = targets.map((target) => ({ target, id: crypto.randomUUID() }));
-    await e.DB.batch([
-      sql(e, "INSERT INTO events VALUES (?,?,?)", id, now, body),
-      ...jobs.map((j) =>
+    try {
+      await e.DB.batch([
         sql(
           e,
-          "INSERT INTO jobs(id,event,target,due) VALUES(?,?,?,?)",
-          j.id,
+          "INSERT INTO events(id,created,body,provider,provider_event_id) VALUES (?,?,?,?,?)",
           id,
-          j.target,
           now,
+          body,
+          data.provider ?? null,
+          data.provider_event_id ?? null,
         ),
-      ),
-    ]);
+        ...jobs.map((j) =>
+          sql(
+            e,
+            "INSERT INTO jobs(id,event,target,due) VALUES(?,?,?,?)",
+            j.id,
+            id,
+            j.target,
+            now,
+          ),
+        ),
+      ]);
+    } catch (err) {
+      if (hasIdentity) {
+        const existing = await sql(
+          e,
+          "SELECT id FROM events WHERE provider=? AND provider_event_id=?",
+          data.provider,
+          data.provider_event_id,
+        ).first();
+        if (existing)
+          return json({ id: existing.id, duplicate: true }, { status: 200 });
+      }
+      throw err;
+    }
     notify(e, ctx, jobs);
     return json({ id }, { status: 202 });
   }

@@ -5,7 +5,7 @@ import { processJob, sweep } from "../worker.js";
 test("Exhaustion, lease fencing and independent queue recovery", async () => {
   const { env, db } = setup();
   db.exec(
-    "INSERT INTO events VALUES ('one',0,'{}');INSERT INTO jobs(id,event,target,due) VALUES('a','one','orders',0),('b','one','ledger',0); UPDATE targets SET mode='fail'",
+    "INSERT INTO events(id,created,body) VALUES ('one',0,'{}');INSERT INTO jobs(id,event,target,due) VALUES('a','one','orders',0),('b','one','ledger',0); UPDATE targets SET mode='fail'",
   );
   const delays = [];
   env.orders = {

@@ -9,6 +9,13 @@ export function setup(path = ":memory:", key = "local") {
   if (!db.prepare("SELECT name FROM sqlite_master WHERE name='jobs'").get())
     db.exec(readFileSync("migrations/0001.sql", "utf8"));
   db.exec(readFileSync("migrations/0002.sql", "utf8"));
+  if (
+    !db
+      .prepare("PRAGMA table_info(events)")
+      .all()
+      .some((col) => col.name === "provider")
+  )
+    db.exec(readFileSync("migrations/0003_event_identity.sql", "utf8"));
   const DB = {
     prepare(s) {
       const stmt = db.prepare(s);
