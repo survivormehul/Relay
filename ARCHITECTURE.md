@@ -9,7 +9,7 @@ Minute sweep → due jobs and expired leases ───────────�
 Each attempt → D1 history + conditional job update → dashboard
 ```
 
-The Worker accepts a type and JSON body up to 16 KiB. D1 stores events(id, created, body), targets(name, mode), jobs(unique event + target, state, due, lease, tries), and attempts(lease, job, started, elapsed, code, reply). A failed batch leaves no acknowledged partial event. A client retry after a lost acknowledgement can create a second event.
+The Worker accepts a type and JSON body up to 16 KiB. D1 stores events(id, created, body, provider, provider_event_id), targets(name, mode), jobs(unique event + target, state, due, lease, tries), and attempts(lease, job, started, elapsed, code, reply). A failed batch leaves no acknowledged partial event. Migration 0003 accepts an optional paired provider and provider event ID. A composite unique index prevents concurrent duplicate intake; a matching request returns the original Relay ID with HTTP 200 instead of creating jobs. The original event and destination jobs still commit as one batch before queue notification. Events without both identity fields are rejected unless both are absent (legacy requests without IDs can create a second event). A conflicting body using the same pair is treated as a duplicate; provider identity is caller-supplied, not signature-verified.
 
 ## Recovery invariants
 

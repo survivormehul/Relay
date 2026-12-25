@@ -43,7 +43,11 @@ node tests/verify-local.mjs
 node tests/recovery-ux.mjs
 ```
 
-The verification runner boots a fresh loopback Worker and simulator. The recovery browser test requires Chrome. For API use, POST a JSON object with a string `type` to `/api/events`, using an Authorization bearer header with the applicable workspace key. A successful intake returns HTTP 202 and an ID that can be inspected at `GET /api/events/{id}`.
+The verification runner boots a fresh loopback Worker and simulator. The recovery browser test requires Chrome. For API use, POST a JSON object with a string `type` to `/api/events`, using an Authorization bearer header with the applicable workspace key. A new intake returns HTTP 202 and an ID. Optionally include both string fields `provider` and `provider_event_id`; retrying the same pair returns HTTP 200 with the original ID and `duplicate: true`. Inspect the event at `GET /api/events/{id}`.
+
+## Contribution and AI-use disclosure
+
+The initial prototype was AI-authored. The candidate implemented provider-scoped ingestion deduplication with AI guidance and review; the [candidate commit](https://github.com/survivormehul/Relay/commit/684c70aa7d26e19912f8672fa9d1d53b353e2e2d) preserves that attribution. Six local tests passed, and the hosted duplicate check returned 202/200 with one event and two delivery jobs. See [AI disclosure](ai/PROMPTS.md), [session evidence](ai/sessions/README.md) and [verification](docs/test-results.md).
 
 ## Boundaries
 

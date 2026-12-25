@@ -47,3 +47,9 @@ The [Cloudflare Pages demo](https://relay-review-988fcf.pages.dev/) serves a syn
 | Mobile browser | A clean 390 px Chrome context passed reviewer sign-in, dashboard, Playground and the horizontal overflow check. Physical-device testing remains open. |
 
 The hosted results describe the prototype. A changed ingestion path requires a fresh run.
+
+## Candidate contribution: provider-scoped identity (December 25)
+
+The candidate's guided implementation adds an optional provider/event pair, composite unique index and duplicate intake handling. The candidate ran `npm.cmd test`: six local tests passed, zero failed; 100 HTTP acknowledgements took 350 ms. AI review independently checked same-pair concurrency, cross-provider identity, legacy requests, invalid identity, rollback and missed wakeup recovery. See [idempotency test](../tests/idempotency.test.js).
+
+Hosted post-change check: migration 0003 applied in place. Two concurrent requests with the same pair returned 202 and 200 in 246 ms and the same original event ID; D1 held one event and two jobs. Two identity-free requests had distinct IDs. All six delivery jobs across three accepted events succeeded exactly once per destination. Existing synthetic event history remained readable (105 to 108 events); both simulators stayed healthy. These are focused post-change checks, not a complete new hosted burst test. The earlier hosted prototype benchmark above remains separately identified.
