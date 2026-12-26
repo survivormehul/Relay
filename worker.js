@@ -1,3 +1,4 @@
+import { providerStatus, verifyProvider } from "./providers.js";
 const targets = ["orders", "ledger"];
 const sql = (e, s, ...args) =>
   args.length ? e.DB.prepare(s).bind(...args) : e.DB.prepare(s);
@@ -111,14 +112,75 @@ export async function sweep(e) {
   if (results.some((r) => r.status === "rejected"))
     throw Error("Some queues unavailable");
 }
+async function ingest(e, ctx, data, body) {
+  const hasIdentity =
+    data.provider !== undefined && data.provider_event_id !== undefined;
+  const id = crypto.randomUUID(),
+    now = Date.now(),
+    jobs = targets.map((target) => ({ target, id: crypto.randomUUID() }));
+  try {
+    await e.DB.batch([
+      sql(
+        e,
+        "INSERT INTO events(id,created,body,provider,provider_event_id) VALUES (?,?,?,?,?)",
+        id,
+        now,
+        body,
+        data.provider ?? null,
+        data.provider_event_id ?? null,
+      ),
+      ...jobs.map((j) =>
+        sql(
+          e,
+          "INSERT INTO jobs(id,event,target,due) VALUES(?,?,?,?)",
+          j.id,
+          id,
+          j.target,
+          now,
+        ),
+      ),
+    ]);
+  } catch (err) {
+    if (hasIdentity) {
+      const existing = await sql(
+        e,
+        "SELECT id FROM events WHERE provider=? AND provider_event_id=?",
+        data.provider,
+        data.provider_event_id,
+      ).first();
+      if (existing)
+        return json({ id: existing.id, duplicate: true }, { status: 200 });
+    }
+    throw err;
+  }
+  notify(e, ctx, jobs);
+  return json({ id }, { status: 202 });
+}
 async function api(req, e, ctx) {
   const path = new URL(req.url).pathname;
+  if (
+    req.method === "POST" &&
+    ["/api/webhooks/stripe", "/api/webhooks/shopify"].includes(path)
+  ) {
+    const result = await verifyProvider(
+      req,
+      e,
+      path.endsWith("stripe") ? "stripe" : "shopify",
+    );
+    if (!result.data)
+      return bad(
+        result.status === 413 ? "Payload too large" : "Invalid webhook",
+        result.status,
+      );
+    return ingest(e, ctx, result.data, JSON.stringify(result.data));
+  }
   if (
     !e.RELAY_KEY ||
     req.headers.get("authorization") !== "Bearer " + e.RELAY_KEY
   )
     return bad("Enter your demo key", 401);
   if (req.method === "GET") {
+    if (path === "/api/sources") return json(providerStatus(e));
     if (path === "/api/state") {
       const { n } = await sql(
         e,
@@ -131,11 +193,11 @@ async function api(req, e, ctx) {
         targets: await all(e, "SELECT * FROM targets ORDER BY name DESC"),
         jobs: await all(
           e,
-          "SELECT j.*,created,json_extract(body,'$.type') AS type FROM jobs j JOIN events ev ON ev.id=j.event ORDER BY created DESC,ev.id,j.target LIMIT 1000",
+          "SELECT j.*,created,ev.provider AS provider,json_extract(body,'$.type') AS type FROM jobs j JOIN events ev ON ev.id=j.event ORDER BY created DESC,ev.id,j.target LIMIT 1000",
         ),
         open: await all(
           e,
-          "SELECT j.*,created FROM jobs j JOIN events ev ON ev.id=j.event WHERE state IN ('failed','retry') ORDER BY created LIMIT 1000",
+          "SELECT j.*,created,ev.provider AS provider FROM jobs j JOIN events ev ON ev.id=j.event WHERE state IN ('failed','retry') ORDER BY created LIMIT 1000",
         ),
       });
     }
@@ -210,48 +272,13 @@ async function api(req, e, ctx) {
       )
         return bad("Supply a provider_event_id of 1–200 characters");
     }
-    const hasIdentity =
-      data.provider !== undefined && data.provider_event_id !== undefined;
-    const id = crypto.randomUUID(),
-      now = Date.now(),
-      jobs = targets.map((target) => ({ target, id: crypto.randomUUID() }));
-    try {
-      await e.DB.batch([
-        sql(
-          e,
-          "INSERT INTO events(id,created,body,provider,provider_event_id) VALUES (?,?,?,?,?)",
-          id,
-          now,
-          body,
-          data.provider ?? null,
-          data.provider_event_id ?? null,
-        ),
-        ...jobs.map((j) =>
-          sql(
-            e,
-            "INSERT INTO jobs(id,event,target,due) VALUES(?,?,?,?)",
-            j.id,
-            id,
-            j.target,
-            now,
-          ),
-        ),
-      ]);
-    } catch (err) {
-      if (hasIdentity) {
-        const existing = await sql(
-          e,
-          "SELECT id FROM events WHERE provider=? AND provider_event_id=?",
-          data.provider,
-          data.provider_event_id,
-        ).first();
-        if (existing)
-          return json({ id: existing.id, duplicate: true }, { status: 200 });
-      }
-      throw err;
-    }
-    notify(e, ctx, jobs);
-    return json({ id }, { status: 202 });
+    if (
+      ["stripe_test", "shopify_dev"].includes(
+        data.provider?.trim().toLowerCase(),
+      )
+    )
+      return bad("Reserved provider");
+    return ingest(e, ctx, data, body);
   }
   if (
     path === "/api/mode" &&

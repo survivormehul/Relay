@@ -85,8 +85,31 @@ export function setup(path = ":memory:", key = "local") {
         );
         return;
       }
+      const pathname = new URL(req.url, "http://localhost").pathname;
+      const limit = ["/api/webhooks/stripe", "/api/webhooks/shopify"].includes(
+        pathname,
+      )
+        ? 256 * 1024
+        : 16384;
+      if (Number(req.headers["content-length"]) > limit) {
+        req.resume();
+        res.writeHead(413).end();
+        return;
+      }
       const chunks = [];
-      for await (const chunk of req) chunks.push(chunk);
+      let size = 0,
+        oversized = false;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > limit) {
+          oversized = true;
+          chunks.length = 0;
+        } else if (!oversized) chunks.push(chunk);
+      }
+      if (oversized) {
+        res.writeHead(413).end();
+        return;
+      }
       const r = await worker.fetch(
         new Request("http://localhost" + req.url, {
           method: req.method,
@@ -112,8 +135,20 @@ if (
 ) {
   mkdirSync(".private", { recursive: true });
   const { server, env } = setup(
-    ".private/local.sqlite",
+    process.env.RELAY_PROVIDER_TEST_MODE === "1"
+      ? `.private/provider-test-${crypto.randomUUID()}.sqlite`
+      : ".private/local.sqlite",
     process.env.RELAY_KEY || "local",
+  );
+  for (const key of [
+    "RELAY_PROVIDER_TEST_MODE",
+    "STRIPE_WEBHOOK_SECRET",
+    "SHOPIFY_WEBHOOK_SECRET",
+    "SHOPIFY_DEV_SHOP_DOMAIN",
+  ])
+    if (process.env[key] !== undefined) env[key] = process.env[key];
+  env.RELAY_PROVIDER_DESTINATIONS_CONFIGURED = Boolean(
+    process.env.ORDERS_URL || process.env.LEDGER_URL,
   );
   server.listen(8788, "127.0.0.1", () =>
     console.log("Relay http://127.0.0.1:8788"),
