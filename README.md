@@ -35,6 +35,10 @@ npm.cmd run dev -- --port 8792
 
 Open http://127.0.0.1:8792. The emulator uses a separate database. Trigger cron manually when running Wrangler dev.
 
+## Signed provider test intake
+
+The isolated provider branch adds opt-in Stripe test and Shopify dev-store webhook intake. See [setup and boundaries](docs/provider-setup.md).
+
 ## Verify locally
 
 ```powershell
@@ -51,4 +55,4 @@ The initial prototype was AI-authored. The candidate implemented provider-scoped
 
 ## Boundaries
 
-Relay uses at-least-once delivery. Receivers can use the stable event ID to guard against duplicate processing. The demo has two fixed destination slots and a shared key. It omits provider signature adapters, external alerts and customer reconciliation. History displays up to 1,000 recent jobs and 1,000 outstanding jobs. Replay previews cover up to 400 deliveries per action. Fixed retry delays ignore Retry-After. The [architecture notes](ARCHITECTURE.md) explain failure handling and scaling tradeoffs.
+Relay uses at-least-once delivery. Receivers can use the stable event ID to guard against duplicate processing. The demo has two fixed destination slots and a shared key. Signed provider intake stays disabled on the hosted reviewer deployment. The demo omits external alerts and customer reconciliation. History displays up to 1,000 recent jobs and 1,000 outstanding jobs. Replay previews cover up to 400 deliveries per action. Fixed retry delays ignore Retry-After. The [architecture notes](ARCHITECTURE.md) explain failure handling and scaling tradeoffs.
