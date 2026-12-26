@@ -294,3 +294,23 @@ input:focus-visible,
 select:focus-visible {
   outline: 3px solid #14867b;
 }
+
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+.source-grid article {
+  margin: 0;
+  background: white;
+  border-left: 1px solid #dce1db;
+}
+.source-grid article p:last-child {
+  margin-bottom: 0;
+}
+.provenance {
+  display: block;
+  color: #526966;
+  letter-spacing: 0;
+  font-size: 12px;
+}

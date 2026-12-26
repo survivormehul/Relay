@@ -5,6 +5,12 @@ const $ = (s) => document.querySelector(s),
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;");
+const provenance = (provider) =>
+  provider === "stripe_test"
+    ? "Stripe test · signature verified"
+    : provider === "shopify_dev"
+      ? "Shopify development · signature verified"
+      : "Synthetic / demo";
 const time = (n) => new Date(n).toLocaleString(),
   modal = $("dialog");
 let key = sessionStorage.relay || "",
@@ -55,8 +61,11 @@ function render() {
       overview: "Delivery overview",
       events: "Events",
       destinations: "Destinations",
+      sources: "Sources",
       playground: "Playground",
     }[view] || "Overview";
+  el("sources").hidden = view !== "sources";
+  el("operations").hidden = view === "sources";
   el("lab").hidden = !lab && view !== "destinations";
   el("send").style.display = lab ? "flex" : "none";
   const { jobs, open, targets } = state;
@@ -170,6 +179,9 @@ function historyRows() {
         j.event.slice(0, 8) +
         "</code><span>" +
         esc(j.type) +
+        '<small class="provenance">' +
+        provenance(j.provider) +
+        "</small>" +
         "</span><span>" +
         j.target +
         "</span><span>" +
@@ -208,7 +220,9 @@ async function refresh() {
     if (rev !== revision) return;
     sessionStorage.relay = key;
     el("login").hidden = true;
+    const opening = !state;
     el("space").hidden = false;
+    if (opening && location.hash === "#sources") loadSources();
     if (JSON.stringify(next) !== JSON.stringify(state)) {
       state = next;
       render();
@@ -226,8 +240,37 @@ el("lock").onclick = () => {
   delete sessionStorage.relay;
   location.reload();
 };
+async function loadSources() {
+  if (!key) return;
+  const requestedKey = key;
+  el("source-status").textContent = "Loading source configuration…";
+  el("retry-sources").hidden = true;
+  for (const name of ["stripe", "shopify"])
+    el(name + "-status").textContent = "Status unavailable";
+  try {
+    const sources = await api("sources");
+    if (!key || key !== requestedKey) return;
+    for (const name of ["stripe", "shopify"]) {
+      const enabled = sources[name]?.enabled;
+      el(name + "-status").textContent =
+        enabled === true
+          ? "Configured for test intake"
+          : enabled === false
+            ? "Disabled"
+            : "Status unavailable";
+    }
+    el("source-status").textContent =
+      "Configuration status only; delivery has not been verified here.";
+  } catch {
+    if (!key || key !== requestedKey) return;
+    el("source-status").textContent = "Could not load source configuration.";
+    el("retry-sources").hidden = false;
+  }
+}
+el("retry-sources").onclick = loadSources;
 window.onhashchange = () => {
   render();
+  if (location.hash === "#sources") loadSources();
   window.scrollTo(0, 0);
 };
 for (const id of ["query", "filter", "destination"])
@@ -355,7 +398,9 @@ document.onclick = async (e) => {
         time(event.created) +
         '</small><h2 id="dialog-title">' +
         esc(j.type) +
-        "</h2><code>" +
+        '</h2><p class="provenance">' +
+        provenance(event.provider) +
+        "</p><code>" +
         j.event +
         "</code><pre>" +
         esc(JSON.stringify(JSON.parse(event.body), null, 2)) +

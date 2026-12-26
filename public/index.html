@@ -21,7 +21,7 @@
     >
     <nav>
       <a href="#overview">Overview</a><a href="#events">Events</a
-      ><a href="#destinations">Destinations</a
+      ><a href="#destinations">Destinations</a><a href="#sources">Sources</a
       ><a href="#playground">Playground</a>
     </nav>
     <button id="lock">Lock</button>
@@ -63,35 +63,82 @@
           ><button class="primary">Send sample</button>
         </form>
       </div>
-      <div id="summary"></div>
-      <div id="attention" role="alert"></div>
-      <div id="incidents"></div>
-      <div class="line">
-        <h2>Delivery history</h2>
-        <a href="#playground">Open playground ↗</a>
+      <section id="sources" hidden aria-label="Webhook sources">
+        <p>
+          Test intake only. Use a separate test workspace and database; the
+          public demo remains unchanged. Configuration does not confirm
+          delivery.
+        </p>
+        <p id="source-status" role="status" aria-live="polite">
+          Loading source configuration…
+        </p>
+        <button id="retry-sources" type="button" hidden>
+          Retry loading sources
+        </button>
+        <div class="source-grid">
+          <article>
+            <div>
+              <h2>Stripe test mode</h2>
+              <p id="stripe-status">Status unavailable</p>
+              <p>Snapshot event: <code>payment_intent.succeeded</code></p>
+              <p>POST <code>/api/webhooks/stripe</code></p>
+              <p>
+                Set <code>STRIPE_WEBHOOK_SECRET</code> in the test environment.
+              </p>
+            </div>
+          </article>
+          <article>
+            <div>
+              <h2>Shopify development store</h2>
+              <p id="shopify-status">Status unavailable</p>
+              <p>
+                Classic HTTPS webhook: <code>orders/create</code>. Use test
+                orders from one allowlisted development shop.
+              </p>
+              <p>POST <code>/api/webhooks/shopify</code></p>
+              <p>
+                Set <code>SHOPIFY_WEBHOOK_SECRET</code> and
+                <code>SHOPIFY_DEV_SHOP_DOMAIN</code> in the test environment.
+              </p>
+            </div>
+          </article>
+        </div>
+        <p>
+          Both require <code>RELAY_PROVIDER_TEST_MODE=1</code>. Keep signing
+          secrets in the server environment, never in this console.
+        </p>
+      </section>
+      <div id="operations">
+        <div id="summary"></div>
+        <div id="attention" role="alert"></div>
+        <div id="incidents"></div>
+        <div class="line">
+          <h2>Delivery history</h2>
+          <a href="#playground">Open playground ↗</a>
+        </div>
+        <div class="line">
+          <input
+            id="query"
+            type="search"
+            aria-label="Search events"
+            placeholder="Search event type or ID"
+          /><select id="filter" aria-label="Delivery status">
+            <option value="">All statuses</option>
+            <option>pending</option>
+            <option>sending</option>
+            <option>retry</option>
+            <option>failed</option>
+            <option>delivered</option></select
+          ><select id="destination" aria-label="Destination">
+            <option value="">Both apps</option>
+            <option>orders</option>
+            <option>ledger</option>
+          </select>
+        </div>
+        <div id="rows"></div>
+        <p id="limit"></p>
+        <button id="more">Show more</button>
       </div>
-      <div class="line">
-        <input
-          id="query"
-          type="search"
-          aria-label="Search events"
-          placeholder="Search event type or ID"
-        /><select id="filter" aria-label="Delivery status">
-          <option value="">All statuses</option>
-          <option>pending</option>
-          <option>sending</option>
-          <option>retry</option>
-          <option>failed</option>
-          <option>delivered</option></select
-        ><select id="destination" aria-label="Destination">
-          <option value="">Both apps</option>
-          <option>orders</option>
-          <option>ledger</option>
-        </select>
-      </div>
-      <div id="rows"></div>
-      <p id="limit"></p>
-      <button id="more">Show more</button>
     </section>
     <p id="notice" role="status"></p>
   </main>
