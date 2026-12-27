@@ -17,7 +17,7 @@ The hosted test accepted 100 synthetic events in 652 ms and reconciled all 200 d
 
 ## Local setup
 
-Node.js 22.20 and npm were used. From the project root on Windows:
+Use Node.js 22.20 or later with built-in SQLite support. From the project root on Windows, run the commands below. On macOS or Linux, use `npm ci` and `npm run local`.
 
 ```powershell
 npm.cmd ci
@@ -37,7 +37,7 @@ Open http://127.0.0.1:8792. The emulator uses a separate database. Trigger cron 
 
 ## Signed provider test intake
 
-The isolated provider branch adds opt-in Stripe test and Shopify dev-store webhook intake. See [setup and boundaries](docs/provider-setup.md).
+This release candidate adds opt-in Stripe test and Shopify development-store intake. One genuine Shopify test order reached a separate sandbox. Stripe verification uses signed local fixtures. The public reviewer demo stays on the synthetic recovery release. See [setup](docs/provider-setup.md) and [verification](docs/provider-test-results.md).
 
 ## Verify locally
 
@@ -51,8 +51,8 @@ The verification runner boots a fresh loopback Worker and simulator. The recover
 
 ## Contribution and AI-use disclosure
 
-The initial prototype was AI-authored. The candidate implemented provider-scoped ingestion deduplication with AI guidance and review; the [candidate commit](https://github.com/survivormehul/Relay/commit/684c70aa7d26e19912f8672fa9d1d53b353e2e2d) preserves that attribution. Six local tests passed, and the hosted duplicate check returned 202/200 with one event and two delivery jobs. See [AI disclosure](ai/PROMPTS.md), [session evidence](ai/sessions/README.md) and [verification](docs/test-results.md).
+The initial prototype and the signed provider extension were AI-authored. The candidate implemented provider-scoped ingestion deduplication with AI guidance and review; the [candidate commit](https://github.com/survivormehul/Relay/commit/684c70aa7d26e19912f8672fa9d1d53b353e2e2d) preserves that attribution. Six local tests passed, and the hosted duplicate check returned 202/200 with one event and two delivery jobs. See [AI disclosure](ai/PROMPTS.md), [session evidence](ai/sessions/README.md) and [verification](docs/test-results.md).
 
 ## Boundaries
 
-Relay uses at-least-once delivery. Receivers can use the stable event ID to guard against duplicate processing. The demo has two fixed destination slots and a shared key. Signed provider intake stays disabled on the hosted reviewer deployment. The demo omits external alerts and customer reconciliation. History displays up to 1,000 recent jobs and 1,000 outstanding jobs. Replay previews cover up to 400 deliveries per action. Fixed retry delays ignore Retry-After. The [architecture notes](ARCHITECTURE.md) explain failure handling and scaling tradeoffs.
+Relay uses at-least-once delivery. Receivers can use the stable event ID to guard against duplicate processing. The demo has two fixed destination slots and a shared key. Signed provider intake stays disabled on the hosted reviewer deployment. Relay can recover jobs for events it has accepted. It has no provider-side reconciliation or backfill for events that never reached it. The demo omits external alerts. History displays up to 1,000 recent jobs and 1,000 outstanding jobs. Replay previews cover up to 400 deliveries per action. Fixed retry delays ignore Retry-After. The [architecture notes](ARCHITECTURE.md) explain failure handling and scaling tradeoffs.

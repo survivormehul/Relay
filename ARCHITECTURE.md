@@ -9,7 +9,7 @@ Minute sweep → due jobs and expired leases ───────────�
 Each attempt → D1 history + conditional job update → dashboard
 ```
 
-The Worker accepts a type and JSON body up to 16 KiB. D1 stores events(id, created, body, provider, provider_event_id), targets(name, mode), jobs(unique event + target, state, due, lease, tries), and attempts(lease, job, started, elapsed, code, reply). A failed batch leaves no acknowledged partial event. Migration 0003 accepts an optional paired provider and provider event ID. A composite unique index prevents concurrent duplicate intake; a matching request returns the original Relay ID with HTTP 200 instead of creating jobs. The original event and destination jobs still commit as one batch before queue notification. Events without both identity fields are rejected unless both are absent (legacy requests without IDs can create a second event). A conflicting body using the same pair is treated as a duplicate; provider identity is caller-supplied, not signature-verified.
+The Worker accepts a type and JSON body up to 16 KiB. D1 stores events(id, created, body, provider, provider_event_id), targets(name, mode), jobs(unique event + target, state, due, lease, tries), and attempts(lease, job, started, elapsed, code, reply). A failed batch leaves no acknowledged partial event. Migration 0003 accepts an optional paired provider and provider event ID. A composite unique index prevents concurrent duplicate intake; a matching request returns the original Relay ID with HTTP 200 instead of creating jobs. The original event and destination jobs still commit as one batch before queue notification. Events without both identity fields are rejected unless both are absent (legacy requests without IDs can create a second event). A conflicting body using the same pair is treated as a duplicate. On `/api/events`, identity is caller-supplied. The native provider routes reserve their own source names and verify bounded raw request bytes before parsing. They persist only the event type and provider identity, then reuse the same atomic ingest path. Native intake is test-only and runs with simulator destinations.
 
 ## Recovery invariants
 
@@ -18,6 +18,10 @@ Jobs form a transactional outbox. Queue messages carry IDs. A lost wakeup is rep
 A crash before recording the result can leave an incomplete attempt. A replacement worker may send again. Receivers should atomically record X-Relay-Event with their business change and return success for an already processed ID. Use a business key as well for duplicate source submissions. There is no ordering guarantee.
 
 Each target has a separate queue, one job per batch and a concurrency cap of four. A two-second deadline bounds waiting for response headers. A timed-out request might still complete. Transport failures, 429 and 5xx retry after 5, 15, 45 and 120 seconds. Other non-2xx responses and exhausted jobs require intervention. Replay resets the retry counter for eligible jobs and preserves attempts. The first 100 per destination receive immediate wakeups. The sweep drains the remainder.
+
+## Source-side recovery
+
+The scheduled sweep reads D1 jobs already committed by Relay. Replaying a failed job repeats delivery of its stored event. Events that never reached Relay are outside the sweep and replay path.
 
 ## At 100× traffic
 

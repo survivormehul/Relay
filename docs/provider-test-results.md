@@ -1,12 +1,14 @@
-# Local provider verification
+# Provider verification
 
-The extension sits on `feature/signed-provider-webhooks` in an isolated worktree. The backend is `36ba6d4` and the Sources UI is `2c09a9f`. Both commits are attributed to Codex (AI assistance).
+The native provider adapters and Sources UI were AI-authored. The provider checks ran apart from the public reviewer's historical tests.
 
 | Check | Observed result |
 | --- | --- |
-| `npm.cmd test` on the final backend | 11 of 11 passed. Relay acknowledged 100 loopback HTTP requests in 398 ms, reopened durable events after queue notifications failed, and exercised real loopback receiver calls, isolated retries and replay. |
-| Signed fixtures in `tests/providers.test.js` | Five tests passed. They cover native intake, missing and bad signatures, tampered bodies, a stale Stripe timestamp, live-data rejection, Shopify shop and topic checks, reserved provenance, duplicate IDs, bounded HTTP reads and isolated recovery. |
-| `node tests/sources-ui.mjs` | Chrome passed at 390 px and 1320 px with mocked APIs. It checked source status, errors and retry, provenance, existing navigation and layout. |
-| Integrated Chrome smoke test | The normal `local.js` entry point ran on loopback with a fresh SQLite store and fixture secrets. Both signed fixture posts returned 202. Both repeats returned 200 with the original Relay IDs. All four simulator jobs delivered. At 390 px, Chrome showed both configured sources and event provenance with no page errors or horizontal overflow. Event details omitted fixture customer fields. |
+| Shopify development store, isolated hosted sandbox | Shopify confirmed one fictional checkout with its no-charge Test Payment Gateway. Relay accepted one signed `orders/create` webhook under `shopify_dev`. Orders and Ledger each returned HTTP 200 once. The stored envelope contained only the event type, provider and provider delivery ID. Authenticated Chrome at 390 px showed the source and event detail with no customer fields, page errors or horizontal overflow. |
+| Active hosted Shopify endpoint | An unsigned test-shaped request returned HTTP 401. Both simulator destinations were healthy at the end. |
+| Isolated hosted synthetic recovery | New ingest returned 202. The duplicate returned 200 and the original Relay ID. Orders failed with 503 while Ledger succeeded once. Replay queued one Orders job, which then returned 200. Ledger received one attempt in total. |
+| Local signed fixtures | Five tests passed across Stripe and Shopify. They covered missing or invalid signatures, tampering, stale Stripe timestamps, rejected live events, wrong Shopify shop or topic, duplicate IDs, bounded reads and isolated recovery. The focused signed Shopify test passed again after the genuine checkout. |
+| Local regression suite on the provider branch | 11 of 11 passed. Relay acknowledged 100 loopback HTTP requests in 398 ms and verified persistence, loss of initial queue notifications, independent retry and replay. |
+| Local browser checks | The Sources UI test passed at 390 px and 1320 px with mocked APIs. A separate 390 px browser smoke test against the local server rendered both signed fixtures. Their repeats kept the same Relay IDs and all four simulator jobs delivered. |
 
-The provider fixture signatures were generated locally. No Stripe or Shopify account sent an event during these tests. Public hosting and GitHub were left untouched. A future Shopify verification needs a separately approved HTTPS endpoint, a dev-store subscription, and a test checkout. Stripe can be verified with an available sandbox and its CLI listener. See [provider setup](provider-setup.md).
+The genuine Shopify checkout succeeded on both first attempts. Duplicate handling and selective recovery were verified with fixtures and synthetic input. Authentic Stripe sandbox delivery remains unverified. Relay recovers accepted events only and has no provider-side reconciliation or backfill. Private receipts stay outside the repository. The public reviewer demo remains on the synthetic release. [Reviewer demo results](test-results.md)
